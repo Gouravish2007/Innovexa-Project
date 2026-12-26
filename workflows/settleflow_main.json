@@ -1,0 +1,1053 @@
+{
+  "name": "SettleFlow — B2B Invoice Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -384,
+        -128
+      ],
+      "id": "9b7a3210-a789-4884-9cf3-3a3ee9caf12c",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "path": "settleflow-run",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -384,
+        64
+      ],
+      "id": "3dc98a8d-cb76-4d87-b3cd-f51f9c53fb26",
+      "name": "Webhook",
+      "webhookId": "18ac21f9-a6f6-4105-b22b-198454307f2d"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        256
+      ],
+      "id": "3c178260-99bf-43e2-a8f0-a31dd2e38152",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.Decision }}",
+                    "rightValue": "SKIP",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "43f50930-b677-43a4-b415-f3fd935bd403"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SKIP"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "3da37111-2aaa-4765-b405-f9d18124f042",
+                    "leftValue": "={{ $json.Decision }}",
+                    "rightValue": "HOLD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HOLD"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "fc8cd136-22e7-43c1-92ee-16b6c3a5e5f5",
+                    "leftValue": "={{ $json.Decision }}",
+                    "rightValue": "DRAFT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DRAFT"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        288,
+        48
+      ],
+      "id": "ec3b3b5f-a7ba-4923-b44b-465b70955fba",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w",
+          "mode": "list",
+          "cachedResultName": "SettleFlow_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -160,
+        64
+      ],
+      "id": "c606761b-2092-4d64-aff9-e623ef6d1eba",
+      "name": "Fetch Invoices (Sheets)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9eC4gNuVLYz1WWJT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// SettleFlow (HLT-AUT-33) - B2B Invoice Follow-Up Decision Engine\n// Designed for n8n Code Node (Run Once for All Items)\n\nconst COOLDOWN_DAYS = 3;\nconst ESCALATION_OVERDUE_DAYS = 15;\n\nfunction parseDate(dateStr) {\n  if (!dateStr) return null;\n  const parsed = new Date(dateStr);\n  return isNaN(parsed.getTime()) ? null : parsed;\n}\n\nfunction diffInDays(laterDate, earlierDate) {\n  const msPerDay = 1000 * 60 * 60 * 24;\n  return Math.floor((laterDate - earlierDate) / msPerDay);\n}\n\nfunction evaluateInvoice(row, today) {\n  const amount = Number(row.Amount_INR || 0);\n  const paid = Number(row.Paid_Amount_INR || 0);\n  const balance = Math.max(0, amount - paid);\n\n  const paymentStatus = String(row.Payment_Status || '').trim().toLowerCase();\n  const deliveryStatus = String(row.Delivery_Status || '').trim().toLowerCase();\n  const disputeFlag = String(row.Dispute_Flag || '').trim().toLowerCase();\n  const followupCount = Number(row.Followup_Count || 0);\n\n  const dueDate = parseDate(row.Due_Date);\n  const lastFollowup = parseDate(row.Last_Followup_Date);\n\n  const overdueDays = dueDate ? diffInDays(today, dueDate) : 0;\n  const daysSinceLastFollowup = lastFollowup ? diffInDays(today, lastFollowup) : null;\n\n  const baseResult = {\n    ...row,\n    Balance_INR: balance,\n    Overdue_Days: overdueDays,\n    Evaluated_At: today.toISOString(),\n    Today_Date: today.toISOString().split('T')[0],\n    Decision: 'SKIP',\n    Workflow_Status: 'Skipped',\n    Action_Reason: '',\n    New_Followup_Count: followupCount,\n    Email_Subject: '',\n    Email_Body: '',\n    Telegram_Message: '',\n    Draft_Created: 'No'\n  };\n\n  // Rule 1: Already paid in full\n  if (paymentStatus === 'paid' || balance <= 0) {\n    baseResult.Action_Reason = 'Already paid in full';\n    return baseResult;\n  }\n\n  // Rule 2: Delivery not completed\n  if (deliveryStatus !== 'delivered') {\n    baseResult.Action_Reason = `Delivery pending (${row.Delivery_Status || 'Unknown'})`;\n    return baseResult;\n  }\n\n  // Rule 3: Active client dispute -> Escalate immediately\n  if (disputeFlag === 'yes' || disputeFlag === 'true') {\n    baseResult.Decision = 'HOLD';\n    baseResult.Workflow_Status = 'Escalated';\n    baseResult.Action_Reason = 'Active client dispute flagged — finance review required';\n    baseResult.Telegram_Message =\n      `[ESCALATION - DISPUTE]\\n` +\n      `Invoice: ${row.Invoice_ID}\\n` +\n      `Client: ${row.Client_Name}\\n` +\n      `Pending Balance: Rs. ${balance.toLocaleString('en-IN')}\\n` +\n      `Action: Follow-up paused. Resolve dispute before contacting client.`;\n    return baseResult;\n  }\n\n  // Rule 4: Invoice not overdue yet\n  if (overdueDays < 1) {\n    baseResult.Action_Reason = `Not yet overdue (Due: ${row.Due_Date})`;\n    return baseResult;\n  }\n\n  // Rule 5: Cooldown protection against duplicate reminders\n  if (daysSinceLastFollowup !== null && daysSinceLastFollowup < COOLDOWN_DAYS) {\n    baseResult.Action_Reason = `Cooldown active (last follow-up ${daysSinceLastFollowup} day(s) ago)`;\n    return baseResult;\n  }\n\n  // Rule 6: Critically overdue (>15 days) -> Escalate to finance\n  if (overdueDays > ESCALATION_OVERDUE_DAYS) {\n    baseResult.Decision = 'HOLD';\n    baseResult.Workflow_Status = 'Escalated';\n    baseResult.Action_Reason = `Critically overdue (${overdueDays} days) — manual escalation required`;\n    baseResult.Telegram_Message =\n      `[ESCALATION - CRITICAL OVERDUE]\\n` +\n      `Invoice: ${row.Invoice_ID}\\n` +\n      `Client: ${row.Client_Name}\\n` +\n      `Overdue By: ${overdueDays} days\\n` +\n      `Pending Balance: Rs. ${balance.toLocaleString('en-IN')}\\n` +\n      `Action: Automated reminders halted. Direct finance call recommended.`;\n    return baseResult;\n  }\n\n  // Rule 7: Eligible for human-approved Gmail draft (1-15 days overdue / partial paid)\n  const isPartial = paymentStatus === 'partial' || paid > 0;\n  const tone = overdueDays >= 10 || followupCount >= 1 ? 'Firm' : 'Gentle';\n\n  baseResult.Decision = 'DRAFT';\n  baseResult.Workflow_Status = 'Drafted';\n  baseResult.New_Followup_Count = followupCount + 1;\n  baseResult.Draft_Created = 'Yes';\n  baseResult.Action_Reason = isPartial\n    ? `Partial payment balance reminder (${overdueDays} days overdue, ${tone} tone)`\n    : `Overdue payment reminder (${overdueDays} days overdue, ${tone} tone)`;\n\n  baseResult.Email_Subject = isPartial\n    ? `Balance Payment Reminder: Invoice ${row.Invoice_ID} (Rs. ${balance.toLocaleString('en-IN')} Pending)`\n    : `Payment Reminder: Invoice ${row.Invoice_ID} (${overdueDays} Days Overdue)`;\n\n  baseResult.Email_Body =\n    `Hi ${row.Client_Name} Accounts Team,\\n\\n` +\n    `Hope you are doing well.\\n\\n` +\n    (isPartial\n      ? `Thank you for the partial payment of Rs. ${paid.toLocaleString('en-IN')} toward Invoice ${row.Invoice_ID}. ` +\n        `This is a quick reminder regarding the remaining balance of Rs. ${balance.toLocaleString('en-IN')}, which was due on ${row.Due_Date} (${overdueDays} days overdue).\\n\\n`\n      : `This is a ${tone.toLowerCase()} reminder that Invoice ${row.Invoice_ID} for Rs. ${balance.toLocaleString('en-IN')} was due on ${row.Due_Date} and is currently ${overdueDays} days overdue.\\n\\n`) +\n    `Could you please share an updated payment timeline or UTR reference if already processed?\\n\\n` +\n    `Best regards,\\nAccounts Receivable Team\\nSettleFlow`;\n\n  return baseResult;\n}\n\nconst today = new Date();\nconst items = typeof $input !== 'undefined' ? $input.all() : [];\n\nreturn items.map((item) => ({\n  json: evaluateInvoice(item.json, today)\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        64
+      ],
+      "id": "a1b432fb-7608-49ba-b830-a57d7494ca31",
+      "name": "Rule Engine (decision_engine.js)"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w",
+          "mode": "list",
+          "cachedResultName": "SettleFlow_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_ID": "={{ $('Switch').item.json.Invoice_ID }}",
+            "Workflow_Status": "={{ $('Switch').item.json.Workflow_Status }}",
+            "Action_Reason": "={{ $('Switch').item.json.Action_Reason }}"
+          },
+          "matchingColumns": [
+            "Invoice_ID"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_ID",
+              "displayName": "Invoice_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Client_Name",
+              "displayName": "Client_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client_Email",
+              "displayName": "Client_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_INR",
+              "displayName": "Amount_INR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Paid_Amount_INR",
+              "displayName": "Paid_Amount_INR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Delivery_Status",
+              "displayName": "Delivery_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Dispute_Flag",
+              "displayName": "Dispute_Flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Followup_Date",
+              "displayName": "Last_Followup_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Followup_Count",
+              "displayName": "Followup_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Workflow_Status",
+              "displayName": "Workflow_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Action_Reason",
+              "displayName": "Action_Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        -128
+      ],
+      "id": "3f972135-1d21-442b-be74-2f736827d45f",
+      "name": "Mark Skipped (Sheets)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9eC4gNuVLYz1WWJT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.Telegram_Message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        64
+      ],
+      "id": "14cdae74-825b-4a04-802b-51fb4723c8a8",
+      "name": "Send Escalation Alert (Telegram)",
+      "webhookId": "4ced15c1-b8c9-406b-97e9-392b3787bf29",
+      "credentials": {
+        "telegramApi": {
+          "id": "DrjosE0dTwnEi4a7",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w",
+          "mode": "list",
+          "cachedResultName": "SettleFlow_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_ID": "={{ $('Switch').item.json.Invoice_ID }}",
+            "Workflow_Status": "={{ $('Switch').item.json.Workflow_Status }}",
+            "Action_Reason": "={{ $('Switch').item.json.Action_Reason }}"
+          },
+          "matchingColumns": [
+            "Invoice_ID"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_ID",
+              "displayName": "Invoice_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Client_Name",
+              "displayName": "Client_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client_Email",
+              "displayName": "Client_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_INR",
+              "displayName": "Amount_INR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Paid_Amount_INR",
+              "displayName": "Paid_Amount_INR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Delivery_Status",
+              "displayName": "Delivery_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Dispute_Flag",
+              "displayName": "Dispute_Flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Followup_Date",
+              "displayName": "Last_Followup_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Followup_Count",
+              "displayName": "Followup_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Workflow_Status",
+              "displayName": "Workflow_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Action_Reason",
+              "displayName": "Action_Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        64
+      ],
+      "id": "2fcc43ac-e880-4db4-b0ff-f874f9a2b45f",
+      "name": "Mark Escalated (Sheets)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9eC4gNuVLYz1WWJT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.Email_Subject }}",
+        "message": "={{ $json.Email_Body }}",
+        "options": {
+          "sendTo": "={{ $json.Client_Email }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        512,
+        256
+      ],
+      "id": "5340962d-0496-41cb-b156-a2dbc9e3cf76",
+      "name": "Create Reminder Draft (Gmail)",
+      "webhookId": "35499f51-2ffb-4fad-9fd2-6f46a0967f18",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UhGjmUJaxTxJIwxk",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w",
+          "mode": "list",
+          "cachedResultName": "SettleFlow_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_ID": "={{ $('Switch').item.json.Invoice_ID }}",
+            "Last_Followup_Date": "={{ $('Switch').item.json.Today_Date }}",
+            "Followup_Count": "={{ $('Switch').item.json.New_Followup_Count }}",
+            "Workflow_Status": "={{ $('Switch').item.json.Workflow_Status }}",
+            "Action_Reason": "={{ $('Switch').item.json.Action_Reason }}"
+          },
+          "matchingColumns": [
+            "Invoice_ID"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_ID",
+              "displayName": "Invoice_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Client_Name",
+              "displayName": "Client_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client_Email",
+              "displayName": "Client_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_INR",
+              "displayName": "Amount_INR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Paid_Amount_INR",
+              "displayName": "Paid_Amount_INR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Delivery_Status",
+              "displayName": "Delivery_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Dispute_Flag",
+              "displayName": "Dispute_Flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Followup_Date",
+              "displayName": "Last_Followup_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Followup_Count",
+              "displayName": "Followup_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Workflow_Status",
+              "displayName": "Workflow_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Action_Reason",
+              "displayName": "Action_Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        256
+      ],
+      "id": "0bb82140-68c4-4af9-9d08-42f69f97cac9",
+      "name": "Mark Drafted & Update Count (Sheets)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9eC4gNuVLYz1WWJT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w",
+          "mode": "list",
+          "cachedResultName": "SettleFlow_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1718952084,
+          "mode": "list",
+          "cachedResultName": "Audit_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit#gid=1718952084"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $('Switch').item.json.Evaluated_At }}",
+            "Invoice_ID": "={{ $('Switch').item.json.Invoice_ID }}",
+            "Client_Name": "={{ $('Switch').item.json.Client_Name }}",
+            "Decision": "={{ $('Switch').item.json.Decision }}",
+            "Balance_INR": "={{ $('Switch').item.json.Balance_INR }}",
+            "Overdue_Days": "={{ $('Switch').item.json.Overdue_Days }}",
+            "Action_Reason": "={{ $('Switch').item.json.Action_Reason }}",
+            "Draft_Created": "={{ $('Switch').item.json.Draft_Created }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Invoice_ID",
+              "displayName": "Invoice_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Client_Name",
+              "displayName": "Client_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Decision",
+              "displayName": "Decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Balance_INR",
+              "displayName": "Balance_INR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Overdue_Days",
+              "displayName": "Overdue_Days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Action_Reason",
+              "displayName": "Action_Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Draft_Created",
+              "displayName": "Draft_Created",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        64
+      ],
+      "id": "ce4004b0-b915-445e-9bb6-f8f2d26ae9e3",
+      "name": "Log Action to Audit_Log",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9eC4gNuVLYz1WWJT",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Fetch Invoices (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Invoices (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Fetch Invoices (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Mark Skipped (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Escalation Alert (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Reminder Draft (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Invoices (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Rule Engine (decision_engine.js)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rule Engine (decision_engine.js)": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Skipped (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Log Action to Audit_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Escalation Alert (Telegram)": {
+      "main": [
+        [
+          {
+            "node": "Mark Escalated (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Escalated (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Log Action to Audit_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Reminder Draft (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Mark Drafted & Update Count (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Drafted & Update Count (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Log Action to Audit_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ca5763c5-b234-4a31-a05e-6490a711d8b0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d54e7377b8f03e55debc7a05b0b77784aef1dac9d6e22709c54024d3a2d09333"
+  },
+  "nodeGroups": [],
+  "id": "XHaGc1uTANzEj3WN",
+  "tags": []
+}
