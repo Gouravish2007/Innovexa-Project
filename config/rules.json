@@ -1,0 +1,31 @@
+{
+  "project": "SettleFlow",
+  "problem_statement_id": "HLT-AUT-33",
+  "team_id": "HLT-W26-WAC4L",
+  "currency": "INR",
+  "database": {
+    "provider": "Google Sheets",
+    "spreadsheet_name": "SettleFlow_DB",
+    "tabs": {
+      "invoices": "Invoices",
+      "audit_log": "Audit_Log"
+    }
+  },
+  "automation_rules": {
+    "cooldown_days": 3,
+    "escalation_overdue_days": 15,
+    "require_delivery_status": "Delivered",
+    "escalate_on_dispute": true,
+    "human_in_the_loop_drafts": true
+  },
+  "tone_policy": {
+    "gentle_max_overdue_days": 9,
+    "firm_min_overdue_days": 10,
+    "firm_min_followup_count": 1
+  },
+  "routing_branches": {
+    "SKIP": "Update Invoices status to Skipped and append Audit_Log",
+    "HOLD": "Update Invoices status to Escalated, send Telegram finance alert, and append Audit_Log",
+    "DRAFT": "Create Gmail follow-up draft, update follow-up date and count, and append Audit_Log"
+  }
+}
