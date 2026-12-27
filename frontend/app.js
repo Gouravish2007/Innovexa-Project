@@ -3,12 +3,199 @@ const STORAGE_KEYS = {
   RUN_URL: 'settleflow_run_pipeline_url',
 };
 
+const DEMO_SEED_INVOICES = [
+  {
+    Invoice_ID: 'INV-2601',
+    Client_Name: 'Sharma Steel Works',
+    Client_Email: 'accounts@sharmasteel.example',
+    Amount_INR: 50000,
+    Paid_Amount_INR: 50000,
+    Due_Date: '2026-12-15',
+    Delivery_Status: 'Delivered',
+    Payment_Status: 'Paid',
+    Dispute_Flag: 'No',
+    Last_Followup_Date: '',
+    Followup_Count: 0,
+    Workflow_Status: 'Skipped',
+    Action_Reason: 'Already paid in full',
+  },
+  {
+    Invoice_ID: 'INV-2602',
+    Client_Name: 'Patel Packaging',
+    Client_Email: 'billing@patelpack.example',
+    Amount_INR: 45000,
+    Paid_Amount_INR: 0,
+    Due_Date: '2026-12-20',
+    Delivery_Status: 'In Transit',
+    Payment_Status: 'Unpaid',
+    Dispute_Flag: 'No',
+    Last_Followup_Date: '',
+    Followup_Count: 0,
+    Workflow_Status: 'Skipped',
+    Action_Reason: 'Delivery pending (In Transit)',
+  },
+  {
+    Invoice_ID: 'INV-2603',
+    Client_Name: 'Verma Electronics',
+    Client_Email: 'finance@vermaelec.example',
+    Amount_INR: 120000,
+    Paid_Amount_INR: 0,
+    Due_Date: '2026-12-18',
+    Delivery_Status: 'Delivered',
+    Payment_Status: 'Unpaid',
+    Dispute_Flag: 'Yes',
+    Last_Followup_Date: '',
+    Followup_Count: 0,
+    Workflow_Status: 'Escalated',
+    Action_Reason: 'Active client dispute flagged — finance review required',
+  },
+  {
+    Invoice_ID: 'INV-2604',
+    Client_Name: 'Apex Textiles',
+    Client_Email: 'payables@apextextiles.example',
+    Amount_INR: 32000,
+    Paid_Amount_INR: 0,
+    Due_Date: '2026-12-19',
+    Delivery_Status: 'Delivered',
+    Payment_Status: 'Unpaid',
+    Dispute_Flag: 'No',
+    Last_Followup_Date: '2026-12-20',
+    Followup_Count: 1,
+    Workflow_Status: 'Drafted',
+    Action_Reason: 'Eligible for polite reminder (8 days overdue) — Gmail draft created',
+  },
+  {
+    Invoice_ID: 'INV-2605',
+    Client_Name: 'Metro Logistics',
+    Client_Email: 'accounts@metrologistics.example',
+    Amount_INR: 18500,
+    Paid_Amount_INR: 0,
+    Due_Date: '2026-12-30',
+    Delivery_Status: 'Delivered',
+    Payment_Status: 'Unpaid',
+    Dispute_Flag: 'No',
+    Last_Followup_Date: '',
+    Followup_Count: 0,
+    Workflow_Status: 'Skipped',
+    Action_Reason: 'Not yet overdue (Due: 2026-12-30)',
+  },
+  {
+    Invoice_ID: 'INV-2606',
+    Client_Name: 'Kisan Agro Traders',
+    Client_Email: 'billing@kisanagro.example',
+    Amount_INR: 54000,
+    Paid_Amount_INR: 0,
+    Due_Date: '2026-12-22',
+    Delivery_Status: 'Delivered',
+    Payment_Status: 'Unpaid',
+    Dispute_Flag: 'No',
+    Last_Followup_Date: '2026-12-26',
+    Followup_Count: 1,
+    Workflow_Status: 'Skipped',
+    Action_Reason: 'Cooldown active (last follow-up 1 day(s) ago)',
+  },
+  {
+    Invoice_ID: 'INV-2607',
+    Client_Name: 'Zenith Plastics',
+    Client_Email: 'finance@zenithplastics.example',
+    Amount_INR: 85000,
+    Paid_Amount_INR: 50000,
+    Due_Date: '2026-12-15',
+    Delivery_Status: 'Delivered',
+    Payment_Status: 'Partial',
+    Dispute_Flag: 'No',
+    Last_Followup_Date: '2026-12-20',
+    Followup_Count: 2,
+    Workflow_Status: 'Drafted',
+    Action_Reason: 'Partial balance ₹35,000 overdue (12 days) — Gmail draft created',
+  },
+  {
+    Invoice_ID: 'INV-2608',
+    Client_Name: 'Royal Hardware Co',
+    Client_Email: 'accounts@royalhardware.example',
+    Amount_INR: 210000,
+    Paid_Amount_INR: 0,
+    Due_Date: '2026-12-04',
+    Delivery_Status: 'Delivered',
+    Payment_Status: 'Unpaid',
+    Dispute_Flag: 'No',
+    Last_Followup_Date: '2026-12-15',
+    Followup_Count: 2,
+    Workflow_Status: 'Escalated',
+    Action_Reason: 'Critical overdue (23 days) — Telegram escalation sent',
+  },
+];
+
+const DEMO_SEED_AUDIT_LOGS = [
+  {
+    Timestamp: '2026-12-27T09:30:00.000Z',
+    Invoice_ID: 'INV-2608',
+    Client_Name: 'Royal Hardware Co',
+    Decision: 'HOLD',
+    Balance_INR: 210000,
+    Overdue_Days: 23,
+    Action_Reason: 'Critical overdue (23 days) — Telegram escalation sent',
+    Draft_Created: 'No',
+  },
+  {
+    Timestamp: '2026-12-27T09:30:00.000Z',
+    Invoice_ID: 'INV-2607',
+    Client_Name: 'Zenith Plastics',
+    Decision: 'DRAFT',
+    Balance_INR: 35000,
+    Overdue_Days: 12,
+    Action_Reason: 'Partial balance overdue (12 days) — Gmail draft created',
+    Draft_Created: 'Yes',
+  },
+  {
+    Timestamp: '2026-12-27T09:30:00.000Z',
+    Invoice_ID: 'INV-2604',
+    Client_Name: 'Apex Textiles',
+    Decision: 'DRAFT',
+    Balance_INR: 32000,
+    Overdue_Days: 8,
+    Action_Reason: 'Eligible for polite reminder (8 days overdue) — Gmail draft created',
+    Draft_Created: 'Yes',
+  },
+  {
+    Timestamp: '2026-12-27T09:30:00.000Z',
+    Invoice_ID: 'INV-2603',
+    Client_Name: 'Verma Electronics',
+    Decision: 'HOLD',
+    Balance_INR: 120000,
+    Overdue_Days: 9,
+    Action_Reason: 'Active client dispute flagged — Telegram escalation sent',
+    Draft_Created: 'No',
+  },
+  {
+    Timestamp: '2026-12-27T09:30:00.000Z',
+    Invoice_ID: 'INV-2606',
+    Client_Name: 'Kisan Agro Traders',
+    Decision: 'SKIP',
+    Balance_INR: 54000,
+    Overdue_Days: 5,
+    Action_Reason: 'Cooldown active (last follow-up 1 day(s) ago)',
+    Draft_Created: 'No',
+  },
+  {
+    Timestamp: '2026-12-27T09:30:00.000Z',
+    Invoice_ID: 'INV-2602',
+    Client_Name: 'Patel Packaging',
+    Decision: 'SKIP',
+    Balance_INR: 45000,
+    Overdue_Days: 7,
+    Action_Reason: 'Delivery pending (In Transit)',
+    Draft_Created: 'No',
+  },
+];
+
 let state = {
   invoices: [],
   auditLogs: [],
   activeTab: 'invoices',
   searchQuery: '',
   statusFilter: 'ALL',
+  demoMode: false,
 };
 
 const els = {
@@ -129,9 +316,13 @@ function showBanner(message, type = 'info') {
   els.statusBanner.classList.remove('hidden');
 }
 
-function setConnectionStatus(connected, text) {
-  const dotColor = connected ? 'bg-emerald-400' : 'bg-amber-400';
-  els.connectionBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span>${esc(text)}`;
+function setConnectionStatus(mode, text) {
+  const colors = {
+    live: 'bg-emerald-400',
+    demo: 'bg-indigo-400',
+    warn: 'bg-amber-400',
+  };
+  els.connectionBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${colors[mode] || colors.warn}"></span>${esc(text)}`;
 }
 
 function getConfig() {
@@ -150,6 +341,97 @@ function openSettings() {
 
 function closeSettings() {
   els.settingsModal.classList.add('hidden');
+}
+
+function loadDemoMode() {
+  state.demoMode = true;
+  state.invoices = JSON.parse(JSON.stringify(DEMO_SEED_INVOICES));
+  state.auditLogs = JSON.parse(JSON.stringify(DEMO_SEED_AUDIT_LOGS));
+
+  updateKPIs();
+  renderInvoices();
+  renderAuditLogs();
+
+  setConnectionStatus('demo', 'Interactive Demo');
+  els.lastSyncedText.textContent = `Demo snapshot loaded • Connect n8n in API Settings for live sync`;
+  showBanner(
+    `<strong>Interactive Demo Mode active.</strong> Click <strong>Run Pipeline Now</strong> to test the rule engine &amp; 3-day cooldown live, or open <strong>API Settings</strong> to connect your n8n webhooks.`,
+    'info'
+  );
+}
+
+function simulateDemoPipelineRun() {
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0, 10);
+  const counts = { DRAFT: 0, HOLD: 0, SKIP: 0 };
+  const newLogs = [];
+
+  state.invoices = state.invoices.map((inv) => {
+    const balance = getInvoiceBalance(inv);
+    const due = new Date(inv.Due_Date + 'T00:00:00Z');
+    const overdueDays = Math.floor((now - due) / (1000 * 60 * 60 * 24));
+    const lastDate = inv.Last_Followup_Date ? new Date(inv.Last_Followup_Date + 'T00:00:00Z') : null;
+    const daysSinceLast = lastDate ? Math.floor((now - lastDate) / (1000 * 60 * 60 * 24)) : 999;
+
+    let decision = 'SKIP';
+    let workflowStatus = 'Skipped';
+    let reason = '';
+    let draftCreated = 'No';
+    let updated = { ...inv };
+
+    if (String(inv.Payment_Status).toLowerCase() === 'paid' || balance <= 0) {
+      reason = 'Already paid in full';
+    } else if (String(inv.Delivery_Status).toLowerCase() !== 'delivered') {
+      reason = `Delivery pending (${inv.Delivery_Status})`;
+    } else if (String(inv.Dispute_Flag).toLowerCase() === 'yes') {
+      decision = 'HOLD';
+      workflowStatus = 'Escalated';
+      reason = 'Active client dispute flagged — Telegram escalation triggered';
+    } else if (overdueDays <= 0) {
+      reason = `Not yet overdue (Due: ${inv.Due_Date})`;
+    } else if (overdueDays >= 15) {
+      decision = 'HOLD';
+      workflowStatus = 'Escalated';
+      reason = `Critical overdue (${overdueDays} days) — Telegram escalation triggered`;
+    } else if (daysSinceLast < 3) {
+      reason = `Cooldown active (last follow-up ${Math.max(0, daysSinceLast)} day(s) ago)`;
+    } else {
+      decision = 'DRAFT';
+      workflowStatus = 'Drafted';
+      draftCreated = 'Yes';
+      updated.Followup_Count = (parseInt(inv.Followup_Count, 10) || 0) + 1;
+      updated.Last_Followup_Date = todayStr;
+      reason = `Reminder #${updated.Followup_Count} drafted (${overdueDays}d overdue) — ready for human review`;
+    }
+
+    counts[decision]++;
+    updated.Workflow_Status = workflowStatus;
+    updated.Action_Reason = reason;
+
+    newLogs.push({
+      Timestamp: now.toISOString(),
+      Invoice_ID: inv.Invoice_ID,
+      Client_Name: inv.Client_Name,
+      Decision: decision,
+      Balance_INR: balance,
+      Overdue_Days: Math.max(0, overdueDays),
+      Action_Reason: reason,
+      Draft_Created: draftCreated,
+    });
+
+    return updated;
+  });
+
+  state.auditLogs = [...newLogs, ...state.auditLogs];
+  updateKPIs();
+  renderInvoices();
+  renderAuditLogs();
+  els.lastSyncedText.textContent = `Demo pipeline ran at ${now.toLocaleTimeString('en-IN')}`;
+
+  showBanner(
+    `<strong>Demo Pipeline executed!</strong> Processed <strong>${state.invoices.length}</strong> invoices &mdash; <strong>${counts.DRAFT}</strong> Drafted, <strong>${counts.HOLD}</strong> Escalated, <strong>${counts.SKIP}</strong> Skipped. <em>(Run again to see the 3-day cooldown protect drafted clients!)</em>`,
+    'success'
+  );
 }
 
 function updateKPIs() {
@@ -294,12 +576,13 @@ function renderAuditLogs() {
 async function fetchDashboardData() {
   const { dataUrl } = getConfig();
   if (!dataUrl) {
-    setConnectionStatus(false, 'Setup Required');
+    loadDemoMode();
     return;
   }
 
+  state.demoMode = false;
   try {
-    setConnectionStatus(false, 'Syncing...');
+    setConnectionStatus('warn', 'Syncing...');
     const res = await fetch(dataUrl, { method: 'GET' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const raw = await res.json();
@@ -312,19 +595,27 @@ async function fetchDashboardData() {
     renderInvoices();
     renderAuditLogs();
 
-    setConnectionStatus(true, 'Live Connected');
+    setConnectionStatus('live', 'Live Connected');
     els.lastSyncedText.textContent = `Last synced: ${new Date().toLocaleTimeString('en-IN')}`;
   } catch (err) {
-    setConnectionStatus(false, 'Connection Error');
-    showBanner(`<strong>Could not load data:</strong> ${esc(err.message)}. Check that your Data API workflow is Published and CORS is set to <code>*</code>.`, 'error');
+    setConnectionStatus('warn', 'Connection Error');
+    showBanner(`<strong>Could not load live data:</strong> ${esc(err.message)}. Check that your Data API workflow is Published and CORS is set to <code>*</code>.`, 'error');
   }
 }
 
 async function triggerPipeline() {
   const { runUrl } = getConfig();
-  if (!runUrl) {
-    openSettings();
-    showBanner('Please add your <strong>POST /settleflow-run</strong> Production URL first.', 'info');
+
+  if (state.demoMode || !runUrl) {
+    els.runPipelineBtn.disabled = true;
+    els.runSpinner.classList.remove('hidden');
+    els.runBtnText.textContent = 'Running Demo...';
+    setTimeout(() => {
+      simulateDemoPipelineRun();
+      els.runPipelineBtn.disabled = false;
+      els.runSpinner.classList.add('hidden');
+      els.runBtnText.textContent = 'Run Pipeline Now';
+    }, 600);
     return;
   }
 
@@ -381,10 +672,17 @@ els.cancelSettingsBtn.addEventListener('click', closeSettings);
 els.closeBannerBtn.addEventListener('click', () => els.statusBanner.classList.add('hidden'));
 
 els.saveSettingsBtn.addEventListener('click', () => {
-  localStorage.setItem(STORAGE_KEYS.DATA_URL, els.dataUrlInput.value.trim());
-  localStorage.setItem(STORAGE_KEYS.RUN_URL, els.runUrlInput.value.trim());
+  const dataUrl = els.dataUrlInput.value.trim();
+  const runUrl = els.runUrlInput.value.trim();
+  localStorage.setItem(STORAGE_KEYS.DATA_URL, dataUrl);
+  localStorage.setItem(STORAGE_KEYS.RUN_URL, runUrl);
   closeSettings();
-  fetchDashboardData();
+  if (dataUrl) {
+    els.statusBanner.classList.add('hidden');
+    fetchDashboardData();
+  } else {
+    loadDemoMode();
+  }
 });
 
 els.refreshBtn.addEventListener('click', fetchDashboardData);
@@ -404,10 +702,10 @@ els.filterSelect.addEventListener('change', (e) => {
   renderAuditLogs();
 });
 
-// Initial load
+// Initial load: Live if configured, otherwise Interactive Demo Mode
 const cfg = getConfig();
 if (cfg.dataUrl) {
   fetchDashboardData();
 } else {
-  openSettings();
+  loadDemoMode();
 }
