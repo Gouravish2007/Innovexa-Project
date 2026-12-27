@@ -1,0 +1,65 @@
+{
+  "name": "SettleFlow — Error Safety Net",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5bdd13f1-9213-4a43-a4ee-19dc57722203",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🚨 SettleFlow Pipeline Error Alert  Workflow: {{ $json.workflow.name }} Failed Node: {{ $json.execution.lastNodeExecuted }} Error: {{ $json.execution.error.message }} Execution ID: {{ $json.execution.id }} Inspect Run: {{ $json.execution.url }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6e6efd9e-879d-47a9-a36b-c9c6da6136b0",
+      "name": "Send a text message",
+      "webhookId": "c27c81c3-ac26-4b57-b0e9-fa48b40e78b6",
+      "credentials": {
+        "telegramApi": {
+          "id": "DrjosE0dTwnEi4a7",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "aeb31d4b-2b7f-4bf4-942e-8fc545a3446d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d54e7377b8f03e55debc7a05b0b77784aef1dac9d6e22709c54024d3a2d09333"
+  },
+  "nodeGroups": [],
+  "id": "koXTOv7ppIlJxdxJ",
+  "tags": []
+}
