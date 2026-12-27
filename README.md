@@ -1,18 +1,124 @@
-# SettleFlow (HLT-AUT-33)
+# SettleFlow — Automated B2B Accounts Receivable & Escalation Engine
 
-Automated B2B invoice follow-up and escalation workflow built with **n8n**, **Google Sheets**, **Gmail**, and **Telegram**.
+**SettleFlow** is an automated B2B invoice tracking, follow-up, and escalation system built with **n8n**, **Google Sheets**, **Gmail**, **Telegram**, and a live SaaS dashboard deployed on **Vercel**.
 
-## Architecture
-1. **Triggers:** Daily Schedule (9:00 AM IST), Webhook Trigger, and Manual Trigger.
-2. **Data Ingestion:** Reads pending invoice records from the `Invoices` tab in `SettleFlow_DB`.
-3. **Smart Rule Engine (`src/decision_engine.js`):** Evaluates payment status, delivery status, active disputes, 3-day follow-up cooldown, and >15-day overdue thresholds.
-4. **Action Router (Switch Node):**
-   - **SKIP:** Updates invoice status to `Skipped` and logs to `Audit_Log`.
-   - **HOLD / ESCALATE:** Flags escalation in Sheets, sends a priority Telegram alert to Finance, and logs to `Audit_Log`.
-   - **DRAFT FOLLOW-UP:** Creates a human-in-the-loop Gmail draft, increments follow-up count, updates last follow-up date, and logs to `Audit_Log`.
-5. **Error Handling:** System-wide Error Trigger notifies Admin via Telegram on workflow failure.
+Instead of blindly spamming clients with automated payment reminders, SettleFlow evaluates every invoice through a deterministic rule engine—protecting active disputes, in-transit deliveries, and recently contacted accounts while generating human-in-the-loop Gmail drafts and instant Telegram escalations.
 
-## Repository Structure
-- `data/sample_invoices.json` — B2B test dataset covering all 8 automation edge cases
-- `src/decision_engine.js` — Core JavaScript rule engine for the n8n Code Node
-- `config/rules.json` — Configurable cooldown, tone, and escalation thresholds
+🔗 **Live Dashboard (Interactive Demo + Live n8n Connect):** [https://settleflow-chi.vercel.app](https://settleflow-chi.vercel.app)
+
+---
+
+## Live Dashboard Preview
+
+![SettleFlow Live Dashboard](assets/dashboard-live.png)
+
+> **Zero-Setup Judge Testing:** Opening the live Vercel link automatically launches **Interactive Demo Mode** with realistic B2B invoice scenarios. Click **Run Pipeline Now** to execute the decision rules and audit logging immediately—then click it a second time to see the **3-day anti-spam cooldown** protect drafted accounts. Connect a live n8n instance anytime via **API Settings**.
+
+---
+
+## Core Capabilities
+
+* **Human-in-the-Loop Gmail Drafts:** Automatically drafts contextual, partial-payment-aware reminder emails in Gmail rather than auto-sending without finance review.
+* **Instant Telegram Escalations:** Routes high-risk invoices (active client disputes or critical 15+ day overdue balances) straight to a Telegram alert bot for immediate manual intervention.
+* **Deterministic Guardrails:** Prevents embarrassing follow-ups on paid invoices, undelivered orders (`In Transit`), not-yet-due invoices, and accounts contacted within the last 3 days.
+* **Full Audit Trail:** Logs every single pipeline decision (`DRAFT`, `HOLD`, `SKIP`), overdue duration, pending balance, and reason into an append-only `Audit_Log` sheet.
+* **Real-Time SaaS Dashboard:** Displays live KPI cards (Outstanding Receivables in ₹ INR, Gmail Drafts Ready, Escalations, Protected/Settled), search & status filters, and one-click pipeline execution.
+
+---
+
+## Decision Engine Rules
+
+Every invoice row is evaluated sequentially against these rules before any outreach occurs:
+
+| Priority | Condition | Decision | Automated Action |
+| :--- | :--- | :---: | :--- |
+| 1 | `Payment_Status == Paid` or `Balance <= 0` | `SKIP` | Marked settled; no outreach triggered |
+| 2 | `Delivery_Status != Delivered` (e.g., `In Transit`) | `SKIP` | Paused until delivery confirmation |
+| 3 | `Dispute_Flag == Yes` | `HOLD` | Sends **Telegram Dispute Escalation**; pauses reminders |
+| 4 | `Due_Date` is in the future | `SKIP` | Not yet overdue |
+| 5 | Overdue by **15 or more days** | `HOLD` | Sends **Telegram Critical Overdue Escalation** for finance call |
+| 6 | Contacted within the last **3 days** | `SKIP` | Anti-spam cooldown protection active |
+| 7 | Overdue **1–14 days**, delivered, no dispute, outside cooldown | `DRAFT` | Creates personalized **Gmail Draft** & increments `Followup_Count` |
+
+---
+
+## System Architecture & Workflow
+
+```text
+[Vercel Dashboard] ──(GET Data API / POST Run Pipeline)──► [n8n Webhook / Schedule Trigger]
+                                                                       │
+                                                                       ▼
+                                                        [Fetch Invoices (Google Sheets)]
+                                                                       │
+                                                                       ▼
+                                                        [Rule Engine (decision_engine.js)]
+                                                                       │
+                            ┌──────────────────────────────────────────┼──────────────────────────────────────────┐
+                            ▼                                          ▼                                          ▼
+                         [SKIP]                                     [HOLD]                                     [DRAFT]
+              Mark Skipped in Sheets                    Send Telegram Alert Bot                    Create Gmail Reminder Draft
+                            │                           Mark Escalated in Sheets                   Update Followup_Count & Date
+                            └──────────────────────────────────────────┼──────────────────────────────────────────┘
+                                                                       ▼
+                                                            [Merge All Branches]
+                                                                       │
+                                                                       ▼
+                                                        [Append to Audit_Log Sheet]
+                                                                       │
+                                                                       ▼
+                                                          [JSON Response to UI]
+```
+
+### n8n Orchestration Pipeline
+![SettleFlow n8n Workflow](assets/n8n-workflow.png)
+
+---
+
+## Automation Proof (Live Outputs)
+
+### 1. Human-in-the-Loop Gmail Draft (Partial Payment Aware)
+Automatically calculates pending balance (e.g., `Rs. 35,000` remaining after a `Rs. 50,000` partial payment) and requests a UTR reference in Gmail Drafts:
+
+![Gmail Draft Reminder](assets/gmail-draft.png)
+
+### 2. Real-Time Telegram Escalation Alerts
+Immediately notifies the finance team on active disputes and critical overdue balances while halting automated emails:
+
+![Telegram Escalation Alerts](assets/telegram-alert.png)
+
+---
+
+## Tech Stack
+
+* **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript (hosted on **Vercel** from `frontend/`)
+* **Backend & Rule Engine:** n8n (Webhook Triggers, Schedule Trigger, JavaScript Code Nodes, Switch/Merge Routing, Error Workflow)
+* **Data Layer:** Google Sheets (`Invoices` ledger + `Audit_Log` history)
+* **Integrations:** Gmail API (Draft creation), Telegram Bot API (Escalation alerts)
+
+---
+
+## Project Structure
+
+```text
+Innovexa-Project/
+├── frontend/
+│   ├── index.html          # Light-theme SaaS dashboard UI
+│   └── app.js              # Live n8n API client + Interactive Demo Mode engine
+├── assets/
+│   ├── dashboard-live.png  # Live Vercel dashboard screenshot
+│   ├── n8n-workflow.png    # Complete n8n automation canvas
+│   ├── gmail-draft.png     # Automated Gmail draft proof
+│   └── telegram-alert.png  # Telegram bot escalation proof
+└── README.md               # Documentation & architecture overview
+```
+
+---
+
+## Running Locally or Connecting Live n8n
+
+1. **Try Instantly (No Setup):** Visit [https://settleflow-chi.vercel.app](https://settleflow-chi.vercel.app) and click **Run Pipeline Now** in Interactive Demo Mode.
+2. **Connect Your Live n8n Backend:**
+   * Ensure your n8n **Data API** (`GET`) and **Main Pipeline** (`POST`) workflows are active with CORS enabled.
+   * Click **API Settings** in the top-right corner of the dashboard.
+   * Paste both Production Webhook URLs and click **Save & Connect**.
+   * The status badge switches from **Interactive Demo** to **Live Connected**, syncing directly with your Google Sheet, Gmail Drafts, and Telegram Bot.
