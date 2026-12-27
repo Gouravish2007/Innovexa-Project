@@ -22,8 +22,12 @@
     },
     {
       "parameters": {
+        "httpMethod": "POST",
         "path": "settleflow-run",
-        "options": {}
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.3,
@@ -886,7 +890,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        960,
+        1184,
         64
       ],
       "id": "ce4004b0-b915-445e-9bb6-f8f2d26ae9e3",
@@ -897,6 +901,55 @@
           "name": "Google Sheets account"
         }
       }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        960,
+        48
+      ],
+      "id": "a730a5fd-9b9a-40de-9f8a-1bdb43d41ec5",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1632,
+        64
+      ],
+      "id": "7caa56af-8db7-461c-9cca-2524a903fd7c",
+      "name": "Respond to Webhook",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\nconst counts = { SKIP: 0, HOLD: 0, DRAFT: 0 };\n\nfor (const row of items) {\n  const decision = String(row.Decision || row.decision || '').toUpperCase();\n  if (counts[decision] !== undefined) counts[decision]++;\n}\n\nreturn [{\n  json: {\n    status: 'success',\n    timestamp: new Date().toISOString(),\n    total_processed: items.length,\n    counts,\n    results: items\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        64
+      ],
+      "id": "ec4e93f4-ea89-45c5-acab-db540a0283d7",
+      "name": "Build API Response"
     }
   ],
   "pinData": {},
@@ -985,7 +1038,7 @@
       "main": [
         [
           {
-            "node": "Log Action to Audit_Log",
+            "node": "Merge",
             "type": "main",
             "index": 0
           }
@@ -1007,9 +1060,9 @@
       "main": [
         [
           {
-            "node": "Log Action to Audit_Log",
+            "node": "Merge",
             "type": "main",
-            "index": 0
+            "index": 1
           }
         ]
       ]
@@ -1029,7 +1082,40 @@
       "main": [
         [
           {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
             "node": "Log Action to Audit_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Action to Audit_Log": {
+      "main": [
+        [
+          {
+            "node": "Build API Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build API Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
@@ -1037,12 +1123,16 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "koXTOv7ppIlJxdxJ",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
-  "versionId": "ca5763c5-b234-4a31-a05e-6490a711d8b0",
+  "versionId": "1865d608-b0c1-45a8-87db-50d6d8f414b8",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "d54e7377b8f03e55debc7a05b0b77784aef1dac9d6e22709c54024d3a2d09333"

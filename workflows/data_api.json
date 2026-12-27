@@ -1,0 +1,186 @@
+{
+  "name": "SettleFlow — Data API",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "settleflow-data",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "26f1b21e-8803-46f4-b947-3a88a042f4c7",
+      "name": "Webhook",
+      "webhookId": "1eb45bf1-319d-4e31-9673-f9276fd3aa9d"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w",
+          "mode": "list",
+          "cachedResultName": "SettleFlow_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "da7960b5-90a3-4ec9-8163-61d1a6a85b34",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9eC4gNuVLYz1WWJT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w",
+          "mode": "list",
+          "cachedResultName": "SettleFlow_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1718952084,
+          "mode": "list",
+          "cachedResultName": "Audit_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mfLZiBGsHo65yyLaTDMU2NzpIPEBehmP8gsmKjR977w/edit#gid=1718952084"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "01209107-f874-4501-9dda-13b3a2b55312",
+      "name": "Get row(s) in sheet1",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9eC4gNuVLYz1WWJT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "79625a5e-c870-4731-aeed-519d4eb90a68",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const invoices = $('Fetch Invoices').all().map(i => i.json).filter(r => Object.keys(r).length > 0);\nconst auditLogs = $('Fetch Audit_Log').all().map(i => i.json).filter(r => Object.keys(r).length > 0);\n\nreturn [{\n  json: {\n    status: 'success',\n    timestamp: new Date().toISOString(),\n    invoices,\n    audit_logs: auditLogs.reverse()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "49041ce1-fbd4-4bc3-a34e-023813465c1a",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8016fad5-32c6-48fc-b4a2-e17f99559045",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d54e7377b8f03e55debc7a05b0b77784aef1dac9d6e22709c54024d3a2d09333"
+  },
+  "nodeGroups": [],
+  "id": "iuGJUV6vMZ9SHSfe",
+  "tags": []
+}
