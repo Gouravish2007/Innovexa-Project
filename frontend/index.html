@@ -3,48 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SettleFlow — B2B Invoice Automation Dashboard</title>
+  <title>SettleFlow — B2B Invoice & Accounts Receivable Automation</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
-  <!-- Top Navigation -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20">
-          SF
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-600/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
         </div>
         <div>
-          <h1 class="text-base font-bold tracking-tight text-white leading-tight">SettleFlow</h1>
-          <p class="text-xs text-slate-400">B2B Accounts Receivable Automation</p>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-base font-bold tracking-tight text-slate-900">SettleFlow</h1>
+            <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span>Connecting...
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Automated B2B Accounts Receivable &amp; Escalation Engine</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
-        <span id="connectionBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
-          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-          Not Configured
-        </span>
-
-        <button id="openSettingsBtn" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          API Settings
+      <!-- Actions -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-xs transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden sm:inline">API Settings</span>
         </button>
 
-        <button id="refreshBtn" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          Refresh
+        <button id="refreshBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-xs transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Sync</span>
         </button>
 
-        <button id="runPipelineBtn" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/25 transition disabled:opacity-50 disabled:cursor-not-allowed">
-          <svg id="runSpinner" class="hidden animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <button id="runPipelineBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm shadow-indigo-600/20 transition">
+          <svg id="runSpinner" class="hidden w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
           </svg>
           <span id="runBtnText">Run Pipeline Now</span>
         </button>
@@ -52,58 +63,96 @@
     </div>
   </header>
 
+  <!-- Main Content -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Status / Alert Banner -->
+    <!-- Status Banner -->
     <div id="statusBanner" class="hidden rounded-xl border px-4 py-3 text-sm flex items-center justify-between gap-4">
       <div id="statusBannerText"></div>
-      <button id="closeBannerBtn" class="text-xs opacity-75 hover:opacity-100">Dismiss</button>
+      <button id="closeBannerBtn" type="button" class="text-current opacity-60 hover:opacity-100 text-lg leading-none font-semibold px-1">&times;</button>
     </div>
 
     <!-- KPI Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Outstanding</p>
-        <p id="kpiTotalBalance" class="mt-2 text-2xl font-bold text-white">₹0</p>
-        <p id="kpiTotalCount" class="mt-1 text-xs text-slate-400">0 total invoices</p>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-sm transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Outstanding Receivables</span>
+          <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <div id="kpiTotalBalance" class="mt-3 text-2xl font-bold tracking-tight text-slate-900">₹0</div>
+        <p id="kpiTotalCount" class="mt-1 text-xs text-slate-500">0 invoices tracked</p>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs font-medium text-blue-400 uppercase tracking-wider">Drafted Reminders</p>
-        <p id="kpiDraftCount" class="mt-2 text-2xl font-bold text-white">0</p>
-        <p class="mt-1 text-xs text-slate-400">Human-in-the-loop Gmail drafts</p>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-sm transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gmail Drafts Ready</span>
+          <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </span>
+        </div>
+        <div id="kpiDraftCount" class="mt-3 text-2xl font-bold tracking-tight text-blue-600">0</div>
+        <p class="mt-1 text-xs text-slate-500">Human-in-the-loop review</p>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs font-medium text-rose-400 uppercase tracking-wider">Escalated / On Hold</p>
-        <p id="kpiHoldCount" class="mt-2 text-2xl font-bold text-white">0</p>
-        <p class="mt-1 text-xs text-slate-400">Disputed or 15+ days overdue</p>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-sm transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Escalated / On Hold</span>
+          <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </span>
+        </div>
+        <div id="kpiHoldCount" class="mt-3 text-2xl font-bold tracking-tight text-rose-600">0</div>
+        <p class="mt-1 text-xs text-slate-500">Telegram alerts triggered</p>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs font-medium text-emerald-400 uppercase tracking-wider">Skipped / Protected</p>
-        <p id="kpiSkipCount" class="mt-2 text-2xl font-bold text-white">0</p>
-        <p class="mt-1 text-xs text-slate-400">Paid, not due, or 3-day cooldown</p>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-sm transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Protected / Settled</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </span>
+        </div>
+        <div id="kpiSkipCount" class="mt-3 text-2xl font-bold tracking-tight text-emerald-600">0</div>
+        <p class="mt-1 text-xs text-slate-500">Paid, in transit, or 3-day cooldown</p>
       </div>
     </section>
 
-    <!-- Tabs & Controls -->
-    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div class="p-4 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- Data Workspace Card -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <!-- Toolbar -->
+      <div class="p-4 sm:px-6 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white">
+        <!-- Tabs -->
         <div class="flex items-center gap-2">
-          <button id="tabInvoices" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">
-            Invoices (<span id="invoicesTabCount">0</span>)
+          <button id="tabInvoices" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-xs transition">
+            Invoices <span id="invoicesTabCount" class="ml-1 px-1.5 py-0.5 rounded-full text-[11px] bg-white/20">0</span>
           </button>
-          <button id="tabAudit" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-            Audit Log (<span id="auditTabCount">0</span>)
+          <button id="tabAudit" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition">
+            Audit Log <span id="auditTabCount" class="ml-1 px-1.5 py-0.5 rounded-full text-[11px] bg-slate-200/80 text-slate-700">0</span>
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <input id="searchInput" type="text" placeholder="Search invoice ID or client..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-56" />
-          <select id="filterSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+        <!-- Search & Filter -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input id="searchInput" type="text" placeholder="Search invoice or client..." class="w-full sm:w-60 pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+          </div>
+
+          <select id="filterSelect" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition">
             <option value="ALL">All Statuses</option>
-            <option value="DRAFT">Drafted / Eligible</option>
+            <option value="DRAFT">Drafted</option>
             <option value="HOLD">Escalated / Hold</option>
             <option value="SKIP">Skipped / Cooldown</option>
             <option value="PAID">Paid</option>
@@ -115,21 +164,19 @@
       <div id="invoicesView" class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
+            <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <th class="py-3 px-4">Invoice ID</th>
               <th class="py-3 px-4">Client</th>
-              <th class="py-3 px-4">Balance (INR)</th>
+              <th class="py-3 px-4">Balance Due</th>
               <th class="py-3 px-4">Due Date</th>
-              <th class="py-3 px-4">Status / Decision</th>
-              <th class="py-3 px-4">Reminders</th>
-              <th class="py-3 px-4">Notes / Last Action</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Follow-ups</th>
+              <th class="py-3 px-4">Action / Reason</th>
             </tr>
           </thead>
-          <tbody id="invoicesTableBody" class="divide-y divide-slate-800/80 text-sm">
+          <tbody id="invoicesTableBody" class="divide-y divide-slate-100 text-sm">
             <tr>
-              <td colspan="7" class="py-10 text-center text-slate-400 text-sm">
-                Click <strong>API Settings</strong> to connect your n8n Webhook URLs.
-              </td>
+              <td colspan="7" class="py-10 text-center text-slate-400 text-sm">Loading invoices...</td>
             </tr>
           </tbody>
         </table>
@@ -139,68 +186,63 @@
       <div id="auditView" class="hidden overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
+            <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <th class="py-3 px-4">Timestamp</th>
               <th class="py-3 px-4">Invoice ID</th>
               <th class="py-3 px-4">Client</th>
               <th class="py-3 px-4">Decision</th>
-              <th class="py-3 px-4">Balance (INR)</th>
-              <th class="py-3 px-4">Overdue Days</th>
+              <th class="py-3 px-4">Balance</th>
+              <th class="py-3 px-4">Overdue</th>
               <th class="py-3 px-4">Action Reason</th>
               <th class="py-3 px-4">Draft</th>
             </tr>
           </thead>
-          <tbody id="auditTableBody" class="divide-y divide-slate-800/80 text-sm">
+          <tbody id="auditTableBody" class="divide-y divide-slate-100 text-sm">
             <tr>
-              <td colspan="8" class="py-10 text-center text-slate-400 text-sm">
-                No audit logs loaded yet.
-              </td>
+              <td colspan="8" class="py-10 text-center text-slate-400 text-sm">No audit logs yet.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <div class="px-4 py-3 border-t border-slate-800 text-xs text-slate-500 flex items-center justify-between">
-        <span id="lastSyncedText">Last synced: —</span>
-        <span>Rule Engine: 3-day cooldown • 15+ days critical escalation • Human-in-the-loop drafts</span>
+      <!-- Table Footer -->
+      <div class="px-4 sm:px-6 py-3 bg-slate-50/70 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+        <span id="lastSyncedText">Waiting for sync...</span>
+        <span>Powered by n8n Rule Engine &bull; Google Sheets &bull; Gmail &bull; Telegram</span>
       </div>
     </section>
   </main>
 
   <!-- API Settings Modal -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
-      <div class="flex items-center justify-between">
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <h2 class="text-base font-bold text-white">n8n Webhook Configuration</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Saved locally in your browser (never pushed to GitHub).</p>
+          <h2 class="text-base font-bold text-slate-900">Connect Live n8n Backend</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Leave blank to stay in Interactive Demo Mode.</p>
         </div>
-        <button id="closeSettingsBtn" class="text-slate-400 hover:text-white text-lg">&times;</button>
+        <button id="closeSettingsBtn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">&times;</button>
       </div>
 
-      <div class="space-y-4">
+      <div class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Data API Production URL (GET /settleflow-data)</label>
-          <input id="dataUrlInput" type="url" placeholder="https://.../webhook/settleflow-data" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500" />
+          <label for="dataUrlInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Data API Webhook URL (GET)</label>
+          <input id="dataUrlInput" type="url" placeholder="https://your-instance.app.n8n.cloud/webhook/settleflow-data" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Pipeline Trigger Production URL (POST /settleflow-run)</label>
-          <input id="runUrlInput" type="url" placeholder="https://.../webhook/settleflow-run" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500" />
+          <label for="runUrlInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Run Pipeline Webhook URL (POST)</label>
+          <input id="runUrlInput" type="url" placeholder="https://your-instance.app.n8n.cloud/webhook/settleflow-run" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button id="cancelSettingsBtn" class="px-4 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
-          Cancel
-        </button>
-        <button id="saveSettingsBtn" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">
-          Save & Connect
-        </button>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <button id="cancelSettingsBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">Cancel</button>
+        <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition">Save &amp; Connect</button>
       </div>
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
