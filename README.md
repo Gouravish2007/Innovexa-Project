@@ -122,3 +122,14 @@ Innovexa-Project/
    * Click **API Settings** in the top-right corner of the dashboard.
    * Paste both Production Webhook URLs and click **Save & Connect**.
    * The status badge switches from **Interactive Demo** to **Live Connected**, syncing directly with your Google Sheet, Gmail Drafts, and Telegram Bot.
+
+
+
+
+## Live Evaluation Notes
+
+- Connected Accounts: Google Sheets, Gmail, and Telegram are linked to my account for security.
+- Live Output: Clicking "Run Pipeline Now" on the dashboard updates the KPIs and Audit Log in real time via n8n.
+- Emails & Alerts: Generated Gmail drafts and Telegram alerts go to my connected account. Verification screenshots are available in the assets folder.
+- Fresh Data: The Google Sheet has been reset to a fresh state (8 invoices, 0 audit logs) for evaluation.
+- Testing Behaviour: The first run creates 2 Gmail drafts and 2 Telegram alerts. Running it a second time creates 0 duplicates because of the 3-day cooldown and escalation checks.
